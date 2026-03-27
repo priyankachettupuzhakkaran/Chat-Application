@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>STOMP JWT Test</title>
+
+    <!-- SockJS -->
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js"></script>
+
+    <!-- STOMP UMD -->
+    <script src="https://unpkg.com/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+</head>
+<body>
+
+<h1>STOMP JWT Test</h1>
+
+<script>
+    // 🔍 Debug: Check if libraries loaded
+    console.log("SockJS:", window.SockJS);
+    console.log("StompJs:", window.StompJs);
+
+    if (!window.StompJs) {
+        alert("STOMP not loaded! Check network.");
+    }
+
+    const token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwcml5YSIsImlhdCI6MTc3NDU0Nzg4NiwiZXhwIjoxNzc0NjU1ODg2fQ.xy6ZHMLG7poRjl3sNmlxUrjXvh3xcCr7C9QeAWoJTZU"; // 🔥 put your real token
+
+    // ✅ Create SockJS connection
+    const socket = new SockJS("http://localhost:8080/ws");
+
+    // ✅ Create STOMP client
+    const client = new StompJs.Client({
+        webSocketFactory: () => socket,
+
+        connectHeaders: {
+            Authorization: "Bearer " + token
+        },
+
+        debug: function (str) {
+            console.log("STOMP DEBUG:", str);
+        },
+
+        reconnectDelay: 5000,
+
+        onConnect: function (frame) {
+            console.log("✅ Connected:", frame);
+
+            // ✅ Subscribe
+            client.subscribe("/topic/chatroom/3", function (message) {
+                console.log("📩 Received:", message.body);
+            });
+
+            // ✅ Send message
+            client.publish({
+                destination: "/app/chat",
+                body: JSON.stringify({roomId:3, content: "Hello from client!" })
+            });
+        },
+
+        onStompError: function (frame) {
+            console.error("❌ STOMP error:", frame);
+        },
+
+        onWebSocketError: function (error) {
+            console.error("❌ WebSocket error:", error);
+        }
+    });
+
+    // 🚀 Start connection
+    client.activate();
+</script>
+
+</body>
+</html>
